@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { useAuth } from './AuthContext';
+import { Navigate } from 'react-router';
+import { Search, Package, Droplets, Wind, FoldVertical, CheckCircle2, HelpCircle } from 'lucide-react';
+
+const InfoTip = ({ text }: { text: string }) => (
+  <span className="group relative inline-flex items-center ml-1">
+    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+    <span className="invisible group-hover:visible absolute bottom-5 left-1/2 -translate-x-1/2 z-50 w-56 rounded-xl bg-foreground px-3 py-2 text-xs leading-relaxed text-background shadow-xl text-center">
+      {text}
+      <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-foreground" />
+    </span>
+  </span>
+);
+
+const STATUSES = ['Received', 'Washing', 'Drying', 'Folding', 'Ready for Pickup'] as const;
+
+const STATUS_META: Record<string, { icon: typeof Package; desc: string; color: string }> = {
+  'Received': {
+    icon: Package,
+    desc: 'Order received and queued for processing.',
+    color: 'text-blue-600',
+  },
+  'Washing': {
+    icon: Droplets,
+    desc: "Your clothes are in the washing machine.",
+    color: 'text-violet-600',
+  },
+  'Drying': {
+    icon: Wind,
+    desc: 'Washing complete. Now drying.',
+    color: 'text-amber-600',
+  },
+  'Folding': {
+    icon: FoldVertical,
+    desc: 'Dry and being folded neatly.',
+    color: 'text-orange-600',
+  },
+  'Ready for Pickup': {
+    icon: CheckCircle2,
+    desc: 'All done! Visit us to collect your laundry.',
+    color: 'text-green-600',
+  },
+};
+
+export default function TrackingPage() {
+  const { user, isAuthenticated } = useAuth();
+  const [orderId, setOrderId] = useState('');
+  const [orderData, setOrderData] = useState<any>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+    let searchId = orderId.trim().toUpperCase();
+    if (!searchId.startsWith('LDY-') && searchId.length <= 4) {
+      searchId = `LDY-${searchId.padStart(4, '0')}`;
+    }
+
+    let order;
+    if (user?.role === 'customer') {
+      order = orders.find((o: any) => o.id.toUpperCase() === searchId && o.userId === user.id);
+    } else {
+      order = orders.find((o: any) => o.id.toUpperCase() === searchId);
+    }
+
+    if (order) {
+      setOrderData(order);
+      setNotFound(false);
+    } else {
+      setOrderData(null);
+      setNotFound(true);
+    }
+  };
+
+  const currentIndex = orderData ? STATUSES.indexOf(orderData.status) : -1;
+
+  return (
+    <div className="min-h-screen bg-background py-8 px-4">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <div>
+          <h1 className="text-xl font-semibold text-foreground">Track Order</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Enter your Order ID to see the current status.
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
+          <form onSubmit={handleSearch} className="flex gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <input
+                type="text"
+                required
+                autoFocus
+                value={orderId}
+                onChange={(e) => setOrderId(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-input-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-colors"
+                placeholder="LDY-0001 or just 1"
+              />
+            </div>
+            <button
+              type="submit"
+              className="bg-primary text-primary-foreground px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shrink-0"
+            >
+              Track
+            </button>
+          </form>
+          <p className="text-xs text-muted-foreground mt-2.5 flex items-center">
+            You can enter the full ID (LDY-0001) or just the number (1 or 0001)
+            <InfoTip text="Your Order ID was shown when you placed your order. You can also find it in My Dashboard." />
+          </p>
+        </div>
+
+        {/* Not found */}
+        {notFound && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
+            <p className="text-sm font-medium text-red-700">Order not found.</p>
+            <p className="text-xs text-red-500 mt-1">
+              {user?.role === 'customer'
+                ? 'Check your Order ID and make sure it belongs to your account.'
+                : 'Check the Order ID and try again.'}
+            </p>
+          </div>
+        )}
+
+        {/* Result */}
+        {orderData && (
+          <div className="space-y-4">
+            {/* Order meta */}
+            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Order</p>
+                  <p className="font-mono text-lg font-bold text-primary">{orderData.id}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Est. pickup</p>
+                  <p className="text-sm font-medium text-foreground">{orderData.estimatedPickup}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Customer</p>
+                  <p className="font-medium text-foreground">{orderData.customerName}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Service</p>
+                  <p className="font-medium text-foreground capitalize">
+                    {orderData.laundryType.replace('-', ' ')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Weight</p>
+                  <p className="font-medium text-foreground">{orderData.weight} kg</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Status timeline — vertical, with descriptions */}
+            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+              <h2 className="text-sm font-semibold text-foreground mb-5">Progress</h2>
+              <div className="space-y-0">
+                {STATUSES.map((status, i) => {
+                  const meta = STATUS_META[status];
+                  const Icon = meta.icon;
+                  const isDone = i <= currentIndex;
+                  const isCurrent = i === currentIndex;
+                  const isLast = i === STATUSES.length - 1;
+
+                  return (
+                    <div key={status} className="flex gap-4">
+                      {/* Timeline line + dot */}
+                      <div className="flex flex-col items-center">
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            isDone
+                              ? isCurrent
+                                ? 'bg-primary text-primary-foreground ring-4 ring-primary/20'
+                                : 'bg-primary text-primary-foreground'
+                              : 'bg-muted text-muted-foreground'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        {!isLast && (
+                          <div className={`w-0.5 flex-1 my-1 min-h-6 ${isDone && i < currentIndex ? 'bg-primary' : 'bg-border'}`} />
+                        )}
+                      </div>
+
+                      {/* Content */}
+                      <div className={`pb-5 ${isLast ? 'pb-0' : ''} pt-1 min-w-0`}>
+                        <p className={`text-sm font-medium ${isDone ? 'text-foreground' : 'text-muted-foreground'}`}>
+                          {status}
+                        </p>
+                        {/* Description is always shown — contextual help in-context */}
+                        <p className={`text-xs mt-0.5 leading-relaxed ${isCurrent ? 'text-primary' : 'text-muted-foreground'}`}>
+                          {isCurrent ? meta.desc : isDone ? 'Complete' : 'Waiting'}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

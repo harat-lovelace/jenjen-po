@@ -1,0 +1,237 @@
+import { useState } from 'react';
+import { useAuth } from './AuthContext';
+import { Calendar as CalendarIcon, Clock, CheckCircle2, Truck, Package, HelpCircle } from 'lucide-react';
+
+const InfoTip = ({ text }: { text: string }) => (
+  <span className="group relative inline-flex items-center ml-1">
+    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+    <span className="invisible group-hover:visible absolute bottom-5 left-1/2 -translate-x-1/2 z-50 w-56 rounded-xl bg-foreground px-3 py-2 text-xs leading-relaxed text-background shadow-xl text-center">
+      {text}
+      <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-foreground" />
+    </span>
+  </span>
+);
+
+const TIME_SLOTS = [
+  '08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM',
+  '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM',
+  '05:00 PM', '06:00 PM',
+];
+
+export default function SchedulePage() {
+  const { user } = useAuth();
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedTime, setSelectedTime] = useState('');
+  const [serviceType, setServiceType] = useState('pickup');
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const getBookedCount = (date: string, time: string) => {
+    const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+    return bookings.filter((b: any) => b.date === date && b.time === time).length;
+  };
+
+  const isSlotFull = (time: string) => {
+    if (!selectedDate) return false;
+    return getBookedCount(selectedDate, time) >= 3;
+  };
+
+  const getSlotAvailability = (time: string) => {
+    if (!selectedDate) return null;
+    const count = getBookedCount(selectedDate, time);
+    return Math.max(0, 3 - count);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+    bookings.push({
+      date: selectedDate,
+      time: selectedTime,
+      serviceType,
+      userId: user?.id || 'guest',
+      userName: user?.name || 'Guest',
+      userEmail: user?.email || '',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    localStorage.setItem('bookings', JSON.stringify(bookings));
+    setShowSuccess(true);
+  };
+
+  const handleClose = () => {
+    setShowSuccess(false);
+    setSelectedDate('');
+    setSelectedTime('');
+    setServiceType('pickup');
+  };
+
+  const minDate = new Date().toISOString().split('T')[0];
+  const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+  return (
+    <div className="min-h-screen bg-background py-8 px-4">
+      <div className="max-w-xl mx-auto space-y-5">
+        {/* Header */}
+        <div>
+          <h1 className="text-xl font-semibold text-foreground">Schedule Appointment</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Book a pickup or drop-off time. Subject to admin confirmation.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Step 1: Service type */}
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+              Step 1 · Service
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setServiceType('pickup')}
+                className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
+                  serviceType === 'pickup'
+                    ? 'border-primary bg-secondary'
+                    : 'border-border hover:border-primary/40 hover:bg-muted/50'
+                }`}
+              >
+                <Truck className={`w-5 h-5 shrink-0 ${serviceType === 'pickup' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <div>
+                  <p className={`text-sm font-medium ${serviceType === 'pickup' ? 'text-primary' : 'text-foreground'}`}>
+                    Pickup
+                  </p>
+                  <p className="text-xs text-muted-foreground">We collect from you</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setServiceType('dropoff')}
+                className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
+                  serviceType === 'dropoff'
+                    ? 'border-primary bg-secondary'
+                    : 'border-border hover:border-primary/40 hover:bg-muted/50'
+                }`}
+              >
+                <Package className={`w-5 h-5 shrink-0 ${serviceType === 'dropoff' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <div>
+                  <p className={`text-sm font-medium ${serviceType === 'dropoff' ? 'text-primary' : 'text-foreground'}`}>
+                    Drop-off
+                  </p>
+                  <p className="text-xs text-muted-foreground">You bring to us</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Step 2: Date */}
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+              Step 2 · Date
+            </p>
+            <div className="relative">
+              <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <input
+                type="date"
+                required
+                min={minDate}
+                max={maxDate}
+                value={selectedDate}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setSelectedTime('');
+                }}
+                className="w-full pl-10 pr-4 py-2.5 bg-input-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-colors"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Available up to 30 days in advance · Mon–Sat only
+            </p>
+          </div>
+
+          {/* Step 3: Time slot */}
+          {selectedDate && (
+            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
+              <div className="flex items-center mb-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Step 3 · Time slot
+                </p>
+                <InfoTip text="Each slot holds max 3 bookings. Slots marked 'Full' are unavailable for this date." />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {TIME_SLOTS.map((time) => {
+                  const full = isSlotFull(time);
+                  const available = getSlotAvailability(time);
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      disabled={full}
+                      onClick={() => setSelectedTime(time)}
+                      className={`py-2.5 px-3 rounded-xl border-2 text-sm transition-all ${
+                        selectedTime === time
+                          ? 'border-primary bg-secondary text-primary font-medium'
+                          : full
+                          ? 'border-border bg-muted text-muted-foreground cursor-not-allowed'
+                          : 'border-border hover:border-primary/40 hover:bg-muted/50 text-foreground'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{time}</span>
+                      </div>
+                      {full ? (
+                        <p className="text-xs text-red-400 mt-0.5">Full</p>
+                      ) : available !== null && available <= 1 ? (
+                        <p className="text-xs text-amber-500 mt-0.5">Last slot</p>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={!selectedDate || !selectedTime}
+            className="w-full bg-primary text-primary-foreground py-3 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Book appointment
+          </button>
+        </form>
+      </div>
+
+      {/* Success modal */}
+      {showSuccess && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+          <div className="bg-card rounded-2xl p-7 max-w-sm w-full shadow-2xl border border-border">
+            <div className="text-center">
+              <div className="bg-green-100 text-green-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h2 className="text-lg font-semibold text-foreground mb-1">Request sent!</h2>
+              <p className="text-sm text-muted-foreground mb-5">
+                Your booking is pending admin confirmation. You can check its status in My Dashboard.
+              </p>
+              <div className="bg-secondary rounded-xl p-4 mb-5 text-sm text-left space-y-1">
+                <p className="font-semibold text-foreground">
+                  {new Date(selectedDate).toLocaleDateString('en-US', {
+                    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+                  })}
+                </p>
+                <p className="text-primary font-medium">{selectedTime}</p>
+                <p className="text-muted-foreground capitalize">{serviceType}</p>
+              </div>
+              <button
+                onClick={handleClose}
+                className="w-full bg-primary text-primary-foreground py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
