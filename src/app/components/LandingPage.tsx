@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useAuth } from './AuthContext';
 import {
   Waves,
   ArrowRight,
@@ -62,6 +63,7 @@ function LaundryBubbles({ className = "" }: { className?: string }) {
 }
 
 export default function LandingPage() {
+  const { isAuthenticated, user } = useAuth();
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const faqs = [
@@ -118,7 +120,7 @@ export default function LandingPage() {
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-2">
               <Link
-                to="/login"
+                to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'}
                 className="inline-flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all hover:shadow-lg hover:shadow-blue-200 hover:-translate-y-0.5 active:translate-y-0"
               >
                 Book Laundry Now
@@ -126,7 +128,7 @@ export default function LandingPage() {
               </Link>
               
               <Link
-                to="/track"
+                to={isAuthenticated ? (user?.role === 'admin' ? '/admin/orders' : '/track') : '/login'}
                 className="inline-flex items-center justify-center gap-2 bg-white text-slate-800 px-8 py-4 rounded-2xl font-semibold border border-slate-200 shadow-sm hover:bg-slate-50 transition-all hover:-translate-y-0.5 active:translate-y-0"
               >
                 <Search className="w-5 h-5 text-blue-600" />
@@ -246,7 +248,7 @@ export default function LandingPage() {
               </p>
               <div className="pt-4">
                 <Link
-                  to="/login"
+                  to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/dashboard') : '/login'}
                   className="inline-flex items-center gap-2 bg-slate-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-slate-800 transition-colors shadow-md"
                 >
                   Learn More
@@ -759,12 +761,12 @@ export default function LandingPage() {
               Our Services
             </h4>
             <ul className="space-y-2.5 text-xs font-semibold">
-              <li><Link to="/login" className="hover:text-white transition-colors">Laundry Express (1h)</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Delicate Dry Cleaning</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Garment Steam Pressing</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Tough Stain Treatment</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Blanket &amp; Duvet Wash</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Free Courier Collection</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Laundry Express (1h)</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Delicate Dry Cleaning</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Garment Steam Pressing</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Tough Stain Treatment</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Blanket &amp; Duvet Wash</Link></li>
+              <li><Link to={isAuthenticated ? (user?.role === 'admin' ? '/admin' : '/order') : '/login'} className="hover:text-white transition-colors">Free Courier Collection</Link></li>
             </ul>
           </div>
           

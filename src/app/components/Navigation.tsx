@@ -125,16 +125,27 @@ export default function Navigation() {
 
             {/* Desktop Nav Links */}
             <div className="hidden md:flex items-center gap-1">
-              {links.map((link) => (
-                <a
-                  key={link.to}
-                  href={link.to}
-                  onClick={(e) => handleAnchorClick(e, link.to, 'isAnchor' in link ? link.isAnchor : false)}
-                  className={navLinkClass(link.to)}
-                >
-                  {link.label}
-                </a>
-              ))}
+              {links.map((link) => {
+                const isAnchor = 'isAnchor' in link ? link.isAnchor : false;
+                return isAnchor ? (
+                  <a
+                    key={link.to}
+                    href={link.to}
+                    onClick={(e) => handleAnchorClick(e, link.to, true)}
+                    className={navLinkClass(link.to)}
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className={navLinkClass(link.to)}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
 
             {/* Right-side CTAs */}
@@ -218,20 +229,33 @@ export default function Navigation() {
         {/* Mobile menu */}
         {mobileOpen && (
           <div className="md:hidden border-t border-border bg-white px-4 py-3 space-y-1">
-            {links.map((link) => (
-              <a
-                key={link.to}
-                href={link.to}
-                onClick={(e) => handleAnchorClick(e, link.to, 'isAnchor' in link ? link.isAnchor : false)}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive(link.to)
-                    ? 'bg-blue-50 text-blue-600 font-semibold'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                {link.label}
-              </a>
-            ))}
+            {links.map((link) => {
+              const isAnchor = 'isAnchor' in link ? link.isAnchor : false;
+              const linkStyle = `block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isActive(link.to)
+                  ? 'bg-blue-50 text-blue-600 font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`;
+              return isAnchor ? (
+                <a
+                  key={link.to}
+                  href={link.to}
+                  onClick={(e) => handleAnchorClick(e, link.to, true)}
+                  className={linkStyle}
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={linkStyle}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
             {isAuthenticated ? (
               <div className="pt-2 border-t border-border mt-2 flex items-center justify-between">
                 <span className="text-sm text-muted-foreground font-medium">{user?.name}</span>

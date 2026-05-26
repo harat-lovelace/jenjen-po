@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { Calendar as CalendarIcon, Clock, CheckCircle2, Truck, Package, HelpCircle } from 'lucide-react';
+
+const BOOKING_STATUS_CONFIG: Record<string, { color: string; bg: string; border: string; label: string }> = {
+  pending: { color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Pending' },
+  accepted: { color: 'text-green-700', bg: 'bg-green-50', border: 'border-green-200', label: 'Confirmed' },
+  rejected: { color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-200', label: 'Rejected' },
+};
 
 const InfoTip = ({ text }: { text: string }) => (
   <span className="group relative inline-flex items-center ml-1">
@@ -24,10 +30,26 @@ export default function SchedulePage() {
   const [selectedTime, setSelectedTime] = useState('');
   const [serviceType, setServiceType] = useState('pickup');
   const [showSuccess, setShowSuccess] = useState(false);
+  const [userBookings, setUserBookings] = useState<any[]>([]);
+
+  useEffect(() => {
+    loadUserBookings();
+  }, [user]);
+
+  const loadUserBookings = () => {
+    const allBookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+    const filtered = allBookings.filter((b: any) => b.userId === user?.id);
+    filtered.sort((a: any, b: any) => {
+      const dateDiff = a.date.localeCompare(b.date);
+      if (dateDiff !== 0) return dateDiff;
+      return a.time.localeCompare(b.time);
+    });
+    setUserBookings(filtered);
+  };
 
   const getBookedCount = (date: string, time: string) => {
     const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
-    return bookings.filter((b: any) => b.date === date && b.time === time).length;
+    return bookings.filter((b: any) => b.date === date && b.time === time && b.status !== 'rejected').length;
   };
 
   const isSlotFull = (time: string) => {
@@ -55,6 +77,7 @@ export default function SchedulePage() {
       createdAt: new Date().toISOString(),
     });
     localStorage.setItem('bookings', JSON.stringify(bookings));
+    loadUserBookings();
     setShowSuccess(true);
   };
 
@@ -199,6 +222,57 @@ export default function SchedulePage() {
             Book appointment
           </button>
         </form>
+
+        {/* My Scheduled Appointments */}
+        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm mt-6">
+          <div className="px-5 py-4 border-b border-border bg-muted/20">
+            <h2 className="font-semibold text-foreground text-sm flex items-center gap-2">
+              <CalendarIcon className="w-4 h-4 text-primary" />
+              My Scheduled Appointments
+            </h2>
+          </div>
+
+          {userBookings.length === 0 ? (
+            <div className="text-center py-10 px-5 text-sm text-muted-foreground">
+              No scheduled appointments yet. Use the form above to book one!
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {userBookings.map((booking, i) => {
+                const st = booking.status || 'pending';
+                const stCfg = BOOKING_STATUS_CONFIG[st] || BOOKING_STATUS_CONFIG.pending;
+                return (
+                  <div key={i} className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`p-2 rounded-lg shrink-0 ${stCfg.bg}`}>
+                        <CalendarIcon className={`w-4 h-4 ${stCfg.color}`} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground">
+                          {new Date(booking.date + 'T00:00:00').toLocaleDateString('en-US', {
+                            weekday: 'short', month: 'short', day: 'numeric'
+                          })}
+                        </p>
+                        <p className="text-xs text-muted-foreground capitalize">
+                          {booking.serviceType}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                        {booking.time}
+                      </span>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${stCfg.bg} ${stCfg.color} border ${stCfg.border}`}>
+                        {stCfg.label}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Success modal */}

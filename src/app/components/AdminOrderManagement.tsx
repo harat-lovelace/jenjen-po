@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, ArrowRight, HelpCircle } from 'lucide-react';
+import { Plus, Search, ArrowRight, HelpCircle, Trash2, XCircle } from 'lucide-react';
 
 const InfoTip = ({ text }: { text: string }) => (
   <span className="group relative inline-flex items-center ml-1">
@@ -85,6 +85,24 @@ export default function AdminOrderManagement() {
     if (next) updateOrderStatus(orderId, next);
   };
 
+  const handleDeleteOrder = (orderId: string) => {
+    if (window.confirm(`Are you sure you want to permanently delete completed order ${orderId}?`)) {
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const updatedOrders = allOrders.filter((o: any) => o.id !== orderId);
+      localStorage.setItem('orders', JSON.stringify(updatedOrders));
+      setOrders(updatedOrders);
+    }
+  };
+
+  const handleCancelOrder = (orderId: string) => {
+    if (window.confirm(`Are you sure you want to cancel order ${orderId}? This will remove it from the system.`)) {
+      const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const updatedOrders = allOrders.filter((o: any) => o.id !== orderId);
+      localStorage.setItem('orders', JSON.stringify(updatedOrders));
+      setOrders(updatedOrders);
+    }
+  };
+
   const filteredOrders = orders.filter(order =>
     order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customerName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -141,13 +159,14 @@ export default function AdminOrderManagement() {
                     Advance
                     <InfoTip text="Click '→ Next' to move the order to the next stage. Or use the dropdown to set any status." />
                   </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Actions</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide hidden lg:table-cell">Est. Pickup</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-14 text-sm text-muted-foreground">
+                    <td colSpan={8} className="text-center py-14 text-sm text-muted-foreground">
                       {searchTerm ? 'No orders match your search.' : 'No orders yet.'}
                     </td>
                   </tr>
@@ -199,6 +218,27 @@ export default function AdminOrderManagement() {
                               ))}
                             </select>
                           </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {order.status === 'Ready for Pickup' ? (
+                            <button
+                              onClick={() => handleDeleteOrder(order.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white rounded-lg text-xs font-semibold transition-colors shrink-0"
+                              title="Delete completed order"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleCancelOrder(order.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white rounded-lg text-xs font-semibold transition-colors shrink-0"
+                              title="Cancel active order"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Cancel
+                            </button>
+                          )}
                         </td>
                         <td className="px-5 py-3.5 hidden lg:table-cell text-muted-foreground text-xs">
                           {order.estimatedPickup}

@@ -45,8 +45,9 @@ const STATUS_META: Record<string, { icon: typeof Package; desc: string; color: s
 
 export default function TrackingPage() {
   const { user, isAuthenticated } = useAuth();
-  const [orderId, setOrderId] = useState('');
-  const [orderData, setOrderData] = useState<any>(null);
+  const [searchName, setSearchName] = useState('');
+  const [matchingOrders, setMatchingOrders] = useState<any[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [notFound, setNotFound] = useState(false);
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -54,37 +55,45 @@ export default function TrackingPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const orders = JSON.parse(localStorage.getItem('orders') || '[]');
-    let searchId = orderId.trim().toUpperCase();
-    if (!searchId.startsWith('LDY-') && searchId.length <= 4) {
-      searchId = `LDY-${searchId.padStart(4, '0')}`;
-    }
+    const query = searchName.trim().toLowerCase();
 
-    let order;
+    let matches = [];
     if (user?.role === 'customer') {
-      order = orders.find((o: any) => o.id.toUpperCase() === searchId && o.userId === user.id);
+      matches = orders.filter((o: any) => 
+        o.userId === user.id && 
+        o.customerName.toLowerCase().includes(query)
+      );
     } else {
-      order = orders.find((o: any) => o.id.toUpperCase() === searchId);
+      matches = orders.filter((o: any) => 
+        o.customerName.toLowerCase().includes(query)
+      );
     }
 
-    if (order) {
-      setOrderData(order);
+    if (matches.length > 0) {
+      setMatchingOrders(matches);
+      if (matches.length === 1) {
+        setSelectedOrder(matches[0]);
+      } else {
+        setSelectedOrder(null);
+      }
       setNotFound(false);
     } else {
-      setOrderData(null);
+      setMatchingOrders([]);
+      setSelectedOrder(null);
       setNotFound(true);
     }
   };
 
-  const currentIndex = orderData ? STATUSES.indexOf(orderData.status) : -1;
+  const currentIndex = selectedOrder ? STATUSES.indexOf(selectedOrder.status) : -1;
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Track Order</h1>
+          <h1 className="text-xl font-semibold text-foreground">Track Order by Name</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Enter your Order ID to see the current status.
+            Enter your customer name to search and check laundry progress.
           </p>
         </div>
 
@@ -97,22 +106,22 @@ export default function TrackingPage() {
                 type="text"
                 required
                 autoFocus
-                value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-input-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-colors"
-                placeholder="LDY-0001 or just 1"
+                placeholder="Enter Customer Name (e.g. Customer Demo)"
               />
             </div>
             <button
               type="submit"
               className="bg-primary text-primary-foreground px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shrink-0"
             >
-              Track
+              Search
             </button>
           </form>
           <p className="text-xs text-muted-foreground mt-2.5 flex items-center">
-            You can enter the full ID (LDY-0001) or just the number (1 or 0001)
-            <InfoTip text="Your Order ID was shown when you placed your order. You can also find it in My Dashboard." />
+            Tracks orders by searching for the name you inputted during order placement
+            <InfoTip text="Input your full name or standard demo name like 'Customer Demo' to fetch order status logs." />
           </p>
         </div>
 
@@ -128,35 +137,84 @@ export default function TrackingPage() {
           </div>
         )}
 
-        {/* Result */}
-        {orderData && (
+        {/* Matching Orders List (if multiple matches and none selected) */}
+        {matchingOrders.length > 1 && !selectedOrder && (
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-3">
+            <h2 className="text-sm font-semibold text-foreground border-b border-border pb-2.5">
+              Select an order matching "{searchName}"
+            </h2>
+            <div className="divide-y divide-border">
+              {matchingOrders.map((order) => (
+                <button
+                  key={order.id}
+                  onClick={() => setSelectedOrder(order)}
+                  className="w-full text-left py-3 hover:bg-muted/40 transition-colors flex items-center justify-between gap-4 first:pt-0 last:pb-0 group"
+                >
+                  <div>
+                    <p className="font-mono text-sm font-semibold text-primary flex items-center gap-1.5">
+                      {order.id}
+                      <span className="text-[10px] bg-secondary text-primary px-2 py-0.5 rounded-full font-sans font-medium capitalize">
+                        {order.laundryType.replace('-', ' ')}
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Weight: {order.weight} kg · Created {new Date(order.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="text-right flex items-center gap-2">
+                    <div>
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                        {order.status}
+                      </span>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Est. Pickup: {order.estimatedPickup}</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all shrink-0" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Selected Order Details & Timeline */}
+        {selectedOrder && (
           <div className="space-y-4">
+            {/* Back button (only shown if there are multiple matches) */}
+            {matchingOrders.length > 1 && (
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+              >
+                &larr; Back to matching orders
+              </button>
+            )}
+
             {/* Order meta */}
             <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <p className="text-xs text-muted-foreground">Order</p>
-                  <p className="font-mono text-lg font-bold text-primary">{orderData.id}</p>
+                  <p className="font-mono text-lg font-bold text-primary">{selectedOrder.id}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-muted-foreground">Est. pickup</p>
-                  <p className="text-sm font-medium text-foreground">{orderData.estimatedPickup}</p>
+                  <p className="text-sm font-medium text-foreground">{selectedOrder.estimatedPickup}</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3 text-sm">
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Customer</p>
-                  <p className="font-medium text-foreground">{orderData.customerName}</p>
+                  <p className="font-medium text-foreground">{selectedOrder.customerName}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Service</p>
                   <p className="font-medium text-foreground capitalize">
-                    {orderData.laundryType.replace('-', ' ')}
+                    {selectedOrder.laundryType.replace('-', ' ')}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Weight</p>
-                  <p className="font-medium text-foreground">{orderData.weight} kg</p>
+                  <p className="font-medium text-foreground">{selectedOrder.weight} kg</p>
                 </div>
               </div>
             </div>
@@ -197,7 +255,6 @@ export default function TrackingPage() {
                         <p className={`text-sm font-medium ${isDone ? 'text-foreground' : 'text-muted-foreground'}`}>
                           {status}
                         </p>
-                        {/* Description is always shown — contextual help in-context */}
                         <p className={`text-xs mt-0.5 leading-relaxed ${isCurrent ? 'text-primary' : 'text-muted-foreground'}`}>
                           {isCurrent ? meta.desc : isDone ? 'Complete' : 'Waiting'}
                         </p>

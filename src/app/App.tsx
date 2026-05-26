@@ -36,6 +36,91 @@ function InitializeDemo() {
       ];
       localStorage.setItem('users', JSON.stringify(demoUsers));
     }
+
+    // Initialize orders if not exist
+    const orders = localStorage.getItem('orders');
+    if (!orders) {
+      const oneDayMs = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const demoOrders = [
+        {
+          id: 'LDY-0001',
+          customerName: 'Customer Demo',
+          contactNumber: '09123456789',
+          laundryType: 'wash-fold',
+          weight: '4.5',
+          specialInstructions: 'Please use mild detergent and separate whites.',
+          userId: 'USER-001',
+          userEmail: 'customer@demo.com',
+          status: 'Washing',
+          createdAt: new Date(now - oneDayMs).toISOString(),
+          estimatedPickup: new Date(now + 2 * oneDayMs).toLocaleDateString(),
+          notificationRead: false,
+        },
+        {
+          id: 'LDY-0002',
+          customerName: 'Customer Demo',
+          contactNumber: '09123456789',
+          laundryType: 'dry-clean',
+          weight: '2.0',
+          specialInstructions: 'Delicate dress shirt. Hang dry.',
+          userId: 'USER-001',
+          userEmail: 'customer@demo.com',
+          status: 'Ready for Pickup',
+          createdAt: new Date(now - 2 * oneDayMs).toISOString(),
+          estimatedPickup: new Date(now).toLocaleDateString(),
+          notificationRead: false,
+        },
+        {
+          id: 'LDY-0003',
+          customerName: 'Customer Demo',
+          contactNumber: '09123456789',
+          laundryType: 'express',
+          weight: '3.0',
+          specialInstructions: 'Express service requested.',
+          userId: 'USER-001',
+          userEmail: 'customer@demo.com',
+          status: 'Ready for Pickup',
+          createdAt: new Date(now - 3 * oneDayMs).toISOString(),
+          estimatedPickup: new Date(now - 2 * oneDayMs).toLocaleDateString(),
+          notificationRead: true,
+        }
+      ];
+      localStorage.setItem('orders', JSON.stringify(demoOrders));
+      localStorage.setItem('orderCount', '3');
+    }
+
+    // Initialize bookings if not exist
+    const bookings = localStorage.getItem('bookings');
+    if (!bookings) {
+      const oneDayMs = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const nextMonday = new Date(now + 3 * oneDayMs).toISOString().split('T')[0];
+      const nextFriday = new Date(now + 6 * oneDayMs).toISOString().split('T')[0];
+      const demoBookings = [
+        {
+          date: nextMonday,
+          time: '10:00 AM',
+          serviceType: 'pickup',
+          userId: 'USER-001',
+          userName: 'Customer Demo',
+          userEmail: 'customer@demo.com',
+          status: 'pending',
+          createdAt: new Date(now - 12 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          date: nextFriday,
+          time: '02:00 PM',
+          serviceType: 'dropoff',
+          userId: 'USER-001',
+          userName: 'Customer Demo',
+          userEmail: 'customer@demo.com',
+          status: 'accepted',
+          createdAt: new Date(now - oneDayMs).toISOString(),
+        }
+      ];
+      localStorage.setItem('bookings', JSON.stringify(demoBookings));
+    }
   }, []);
 
   return null;
